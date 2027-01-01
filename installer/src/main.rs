@@ -40,6 +40,13 @@ fn install_luciddisk(
     let dest = PathBuf::from(&install_dir);
     fs::create_dir_all(&dest).map_err(|e| format!("Failed to create folder: {e}"))?;
 
+    let mut tk = Command::new("taskkill");
+    tk.args(["/F", "/IM", "LucidDisk.exe"]);
+    #[cfg(windows)]
+    tk.creation_flags(0x0800_0000);
+    let _ = tk.status();
+    std::thread::sleep(std::time::Duration::from_millis(450));
+
     let exe_target = dest.join("LucidDisk.exe");
     #[cfg(has_payload)]
     {
@@ -89,18 +96,22 @@ fn install_luciddisk(
     }
 
     if create_desktop_shortcut {
-        let target_cmd = if create_elevated_task {
-            "schtasks.exe".to_string()
+        let (target_cmd, args) = if create_elevated_task {
+            let vbs_path = dest.join("launch-luciddisk.vbs");
+            let vbs = format!(
+                "CreateObject(\"WScript.Shell\").Run \"schtasks.exe /Run /TN {TASK_NAME}\", 0, False\r\n"
+            );
+            let _ = fs::write(&vbs_path, vbs);
+            (
+                "wscript.exe".to_string(),
+                format!("//B //Nologo \"{}\"", vbs_path.to_string_lossy()),
+            )
         } else {
-            exe_target.to_string_lossy().to_string()
-        };
-        let args = if create_elevated_task {
-            format!("/Run /TN {TASK_NAME}")
-        } else {
-            String::new()
+            (exe_target.to_string_lossy().to_string(), String::new())
         };
         let ps = format!(
-            "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\\LucidDisk.lnk'); $s.TargetPath = '{target_cmd}'; $s.Arguments = '{args}'; $s.IconLocation = '{}'; $s.Save();",
+            "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\\LucidDisk.lnk'); $s.TargetPath = '{target_cmd}'; $s.Arguments = '{}'; $s.IconLocation = '{}'; $s.Save();",
+            args.replace('\'', "''"),
             exe_target.to_string_lossy().replace('\'', "''")
         );
         let mut cmd = Command::new("powershell.exe");

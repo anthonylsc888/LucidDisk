@@ -1,8 +1,8 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { motion } from "framer-motion";
 import {
-  ArrowDownCircle,
   Copy,
+  Download,
   Ghost,
   HardDrive,
   History,
@@ -87,15 +87,18 @@ export function Titlebar({ activeTab, onTabChange, updateAvailable, onOpenUpdate
 
       <div className="flex items-center gap-1">
         {updateAvailable && onOpenUpdate && (
-          <button
+          <motion.button
             type="button"
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            whileTap={{ scale: 0.96 }}
             onClick={onOpenUpdate}
             title={t("update.title")}
-            className="flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 text-[10.5px] font-medium transition-colors cursor-pointer mr-0.5"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-200 text-[#0f0f12] text-[11px] font-semibold transition-colors cursor-pointer shrink-0 mr-0.5"
           >
-            <ArrowDownCircle className="w-3 h-3" />
+            <Download className="w-3 h-3" />
             <span>Update</span>
-          </button>
+          </motion.button>
         )}
         <button
           type="button"

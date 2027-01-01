@@ -357,19 +357,41 @@ fn register_explorer_context_menu(enable: bool) -> Result<(), String> {
     ];
     for key in keys {
         if enable {
-            let _ = Command::new("reg")
-                .args(["add", key, "/ve", "/d", "Analyze with LucidDisk", "/f"])
-                .status();
-            let _ = Command::new("reg")
-                .args(["add", key, "/v", "Icon", "/d", &exe_str, "/f"])
-                .status();
+            let mut c1 = Command::new("reg");
+            c1.args(["add", key, "/ve", "/d", "Analyze with LucidDisk", "/f"]);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                c1.creation_flags(0x0800_0000);
+            }
+            let _ = c1.status();
+            let mut c2 = Command::new("reg");
+            c2.args(["add", key, "/v", "Icon", "/d", &exe_str, "/f"]);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                c2.creation_flags(0x0800_0000);
+            }
+            let _ = c2.status();
             let cmd_key = format!("{key}\\command");
             let cmd_val = format!("\"{exe_str}\" --path \"%1\"");
-            let _ = Command::new("reg")
-                .args(["add", &cmd_key, "/ve", "/d", &cmd_val, "/f"])
-                .status();
+            let mut c3 = Command::new("reg");
+            c3.args(["add", &cmd_key, "/ve", "/d", &cmd_val, "/f"]);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                c3.creation_flags(0x0800_0000);
+            }
+            let _ = c3.status();
         } else {
-            let _ = Command::new("reg").args(["delete", key, "/f"]).status();
+            let mut c4 = Command::new("reg");
+            c4.args(["delete", key, "/f"]);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                c4.creation_flags(0x0800_0000);
+            }
+            let _ = c4.status();
         }
     }
     Ok(())
@@ -638,6 +660,7 @@ async fn check_for_updates() -> UpdateCheckResult {
 
 #[tauri::command]
 async fn download_and_install_update(
+    app: tauri::AppHandle,
     url: String,
     file_name: String,
     sha256_url: Option<String>,
@@ -715,6 +738,7 @@ async fn download_and_install_update(
     .await
     .map_err(|e| e.to_string())??;
 
+    app.exit(0);
     Ok(())
 }
 
