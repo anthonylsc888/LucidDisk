@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 pub const INVALID_NODE: u32 = u32::MAX;
 pub const NO_EXT: u16 = 0;
 
-/// Bitflags packed into a `u16` per node.
 #[allow(non_snake_case)]
 pub mod NodeFlags {
     pub const DIR: u16 = 1 << 0;
@@ -17,8 +16,6 @@ pub mod NodeFlags {
     pub const LOCKED: u16 = 1 << 7;
 }
 
-/// Compact 40-byte node stored in a flat contiguous arena `Vec<FileNode>`.
-/// Using `u32` indices avoids 8-byte pointers and keeps cache locality high.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct FileNode {
     pub parent: u32,
@@ -29,9 +26,9 @@ pub struct FileNode {
     pub flags: u16,
     pub logical_size: u64,
     pub allocated_size: u64,
-    /// Recursive file count for directories (1 for regular files).
+
     pub file_count: u32,
-    /// Unix timestamp in seconds (last modified).
+
     pub mtime_secs: i64,
 }
 
@@ -62,12 +59,10 @@ impl FileNode {
     }
 }
 
-/// Contiguous UTF-8 string arena with FxHashMap deduplication.
-/// Index 0 is always the empty string `""`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StringInterner {
     buf: String,
-    /// `(offset, len)` pairs into `buf`.
+
     spans: Vec<(u32, u16)>,
     #[serde(skip)]
     lookup: FxHashMap<String, u32>,
@@ -155,7 +150,7 @@ pub struct ExtStat {
     pub logical_size: u64,
     pub allocated_size: u64,
     pub file_count: u64,
-    /// Packed `0xRRGGBB` harmonious color matching the WebGL2 treemap.
+
     pub color: u32,
 }
 
@@ -237,32 +232,31 @@ pub struct ChildrenPage {
     pub entries: Vec<EntryDto>,
 }
 
-/// Curated harmonious palette for dark/glass UIs (never garish neon).
 pub fn ext_color(ext: &str) -> u32 {
     match ext {
         "" => 0x52525b,
-        // Video
+
         "mp4" | "mkv" | "avi" | "mov" | "webm" | "wmv" | "flv" => 0x7c6cf0,
-        // Audio
+
         "mp3" | "wav" | "flac" | "ogg" | "aac" | "m4a" | "opus" => 0x4ea8de,
-        // Images
+
         "png" | "jpg" | "jpeg" | "webp" | "gif" | "svg" | "bmp" | "ico" | "raw" | "psd" => 0x38bdf8,
-        // Archives & disk images
+
         "zip" | "7z" | "rar" | "tar" | "gz" | "zst" | "xz" | "iso" | "img" | "vhdx" | "vhd" => {
             0xf59e0b
         }
-        // Binaries / executables
+
         "exe" | "dll" | "sys" | "msi" | "lib" | "pdb" | "so" | "dylib" => 0xf43f5e,
-        // Documents
+
         "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "txt" | "md" => 0x10b981,
-        // Code & config
+
         "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "c" | "cpp" | "h" | "cs" | "go" | "java"
         | "json" | "toml" | "yaml" | "yml" | "xml" | "html" | "css" | "sql" => 0x14b8a6,
-        // Databases & game packs
+
         "db" | "sqlite" | "sqlite3" | "pak" | "bin" | "dat" | "cache" => 0x8b5cf6,
-        // Logs & temp
+
         "log" | "tmp" | "bak" | "old" | "dmp" => 0x94a3b8,
-        // Deterministic pleasant HSL-ish hash for unknown extensions
+
         other => {
             let mut h: u32 = 2166136261;
             for b in other.bytes() {
@@ -403,15 +397,12 @@ impl VolumeSnapshot {
         }
     }
 
-    /// Recomputes directory totals and extension statistics in bottom-up iterative order
-    /// (zero recursion to avoid stack overflows on deep trees).
     pub fn recompute_aggregates(&mut self) {
         let n = self.nodes.len();
         if n == 0 {
             return;
         }
 
-        // Reset directory aggregates.
         for node in &mut self.nodes {
             if node.is_dir() {
                 node.logical_size = 0;
@@ -420,7 +411,6 @@ impl VolumeSnapshot {
             }
         }
 
-        // Compute iterative post-order traversal starting from root (0).
         let mut order = Vec::with_capacity(n);
         let mut stack = Vec::with_capacity(256);
         stack.push(0u32);
@@ -436,12 +426,10 @@ impl VolumeSnapshot {
             }
         }
 
-        // Accumulate extension stats while iterating files.
         let mut ext_logical = vec![0u64; self.ext_names.len()];
         let mut ext_allocated = vec![0u64; self.ext_names.len()];
         let mut ext_count = vec![0u64; self.ext_names.len()];
 
-        // Process directories bottom-up.
         for &dir_id in order.iter().rev() {
             let mut sum_log = 0u64;
             let mut sum_alloc = 0u64;
@@ -496,7 +484,6 @@ impl VolumeSnapshot {
         stats.sort_unstable_by(|a, b| b.allocated_size.cmp(&a.allocated_size));
         self.ext_stats = stats;
 
-        // Update scanned totals inside ghost breakdown.
         let root = self.nodes[0];
         self.ghost.scanned_logical_bytes = root.logical_size;
         self.ghost.scanned_allocated_bytes = root.allocated_size;

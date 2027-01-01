@@ -24,8 +24,6 @@ import type {
 import { Select } from "./Select";
 import { FileIcon, prefetchShellIcons } from "./FileIcon";
 
-/* ─────────────────────────── Duplicates View ─────────────────────────── */
-
 export function DuplicatesView({
   hasScan,
   onRequestClean,
@@ -172,8 +170,6 @@ export function DuplicatesView({
   );
 }
 
-/* ─────────────────────────── Dev Caches View ─────────────────────────── */
-
 export function DevCachesView({
   hasScan,
   onRequestClean,
@@ -246,7 +242,7 @@ export function DevCachesView({
         </div>
       ) : (
         <>
-          {/* Table header (only shown when scan data is present) */}
+
           <div className="h-9 shrink-0 grid grid-cols-[28px_1fr_110px_96px_68px_72px_92px_36px] items-center px-4 border-b border-white/[0.06] text-[11.5px] font-medium text-zinc-500 select-none">
             <div className="flex items-center">
               <input
@@ -288,7 +284,6 @@ export function DevCachesView({
             </div>
           </div>
 
-          {/* Flat rows matching Explorer */}
           <div className="flex-1 overflow-y-auto">
             {items.map((it) => {
               const checked = selected.has(it.path);
@@ -351,8 +346,6 @@ export function DevCachesView({
   );
 }
 
-/* ─────────────────────────── Ghost Space View ─────────────────────────── */
-
 export function GhostSpaceView({ ghost }: { ghost: GhostBreakdown | null }) {
   const { t } = useI18n();
 
@@ -383,7 +376,7 @@ export function GhostSpaceView({ ghost }: { ghost: GhostBreakdown | null }) {
 
   return (
     <div className="h-full flex flex-col bg-[#0f0f12] overflow-hidden">
-      {/* Flat overview bar (starts cleanly right below the global toolbar) */}
+
       <div className="shrink-0 px-4 py-3.5 border-b border-white/[0.06] space-y-2.5">
         <div
           className="h-2.5 w-full rounded-full overflow-hidden flex"
@@ -409,14 +402,12 @@ export function GhostSpaceView({ ghost }: { ghost: GhostBreakdown | null }) {
         </div>
       </div>
 
-      {/* Table header */}
       <div className="h-9 shrink-0 grid grid-cols-[1fr_140px_110px] items-center px-4 border-b border-white/[0.06] text-[11.5px] font-medium text-zinc-500 select-none">
         <div>Category</div>
         <div className="text-left">%</div>
         <div className="text-right">Value</div>
       </div>
 
-      {/* Flat rows */}
       <div className="flex-1 overflow-y-auto">
         {rows.map((r) => (
           <div
@@ -456,8 +447,6 @@ export function GhostSpaceView({ ghost }: { ghost: GhostBreakdown | null }) {
     </div>
   );
 }
-
-/* ─────────────────────────── History View ─────────────────────────── */
 
 export function HistoryView() {
   const { t } = useI18n();
@@ -519,8 +508,6 @@ export function HistoryView() {
     </div>
   );
 }
-
-/* ─────────────────────────── Settings View ─────────────────────────── */
 
 export function SettingsView({
   theme,

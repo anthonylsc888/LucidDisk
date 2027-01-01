@@ -1,7 +1,5 @@
 use crate::arena::{ext_color, VolumeSnapshot, INVALID_NODE, NO_EXT};
 
-/// Single rectangle emitted for the WebGL2 Treemap.
-/// Packed tightly into 28 bytes (7 x 32-bit values) for zero-JSON binary IPC.
 #[derive(Debug, Clone, Copy)]
 pub struct TreemapRect {
     pub x: f32,
@@ -19,9 +17,6 @@ struct ChildWeight {
     value: f64,
 }
 
-/// Computes an iterative Squarified Treemap layout starting at `root_id`.
-/// Only rectangles with area >= `min_px * min_px` and dimensions >= `min_px` are emitted,
-/// keeping rendering locked at 60–120 FPS even on multi-million file volumes.
 pub fn compute_treemap(
     snap: &VolumeSnapshot,
     root_id: u32,
@@ -47,7 +42,7 @@ pub fn compute_treemap(
     });
 
     let mut out = Vec::with_capacity(max_rects.min(8192));
-    // Stack of (node_id, x, y, w, h, depth)
+
     let mut stack: Vec<(u32, f32, f32, f32, f32, u32)> = vec![(root_id, 0.0, 0.0, width, height, 0)];
     let min_dim = 2.0f32;
 
@@ -95,7 +90,6 @@ pub fn compute_treemap(
 
         items.sort_unstable_by(|a, b| b.value.partial_cmp(&a.value).unwrap_or(std::cmp::Ordering::Equal));
 
-        // Slight inner margin for visual hierarchy on parent folders.
         let pad = if depth > 0 && w > 12.0 && h > 12.0 { 1.0 } else { 0.0 };
         let ix = x + pad;
         let iy = y + pad;
@@ -175,7 +169,7 @@ fn squarify(
 
         let row_area = row_sum * scale;
         if rw >= rh {
-            // Layout vertically in a column of width `col_w`.
+
             let col_w = (row_area / rh).clamp(0.0, rw);
             let mut cy = ry;
             for item in &items[i..row_end] {
@@ -187,7 +181,7 @@ fn squarify(
             rx += col_w;
             rw -= col_w;
         } else {
-            // Layout horizontally in a row of height `row_h`.
+
             let row_h = (row_area / rw).clamp(0.0, rh);
             let mut cx = rx;
             for item in &items[i..row_end] {
@@ -218,9 +212,6 @@ fn worst_ratio(max_area: f64, min_area: f64, sum_area: f64, side_sq: f64) -> f64
     r1.max(r2)
 }
 
-/// Packs rectangles into a flat little-endian binary buffer (zero JSON overhead).
-/// Header: `[count: u32, width: f32, height: f32, reserved: u32]` (16 bytes)
-/// Per rect (28 bytes): `[x: f32, y: f32, w: f32, h: f32, color: u32, node_id: u32, depth: u32]`
 pub fn pack_treemap_binary(rects: &[TreemapRect], width: f32, height: f32) -> Vec<u8> {
     let mut buf = Vec::with_capacity(16 + rects.len() * 28);
     buf.extend_from_slice(&(rects.len() as u32).to_le_bytes());

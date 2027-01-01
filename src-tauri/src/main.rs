@@ -146,9 +146,6 @@ async fn start_scan(
         .find(|v| v.root_path.trim_end_matches('\\').eq_ignore_ascii_case(norm))
         .map(|v| v.volume_guid.clone());
 
-    // Skip slow JSON disk cache load when starting a fresh scan:
-    // raw `$MFT` reads 420k+ files in ~1.5s (faster than deserializing a 50MB JSON file!).
-    // Only reuse the in-memory `Arc<VolumeSnapshot>` for instant USN Delta checks.
     let previous = if use_cache {
         current_snap.as_ref().and_then(|cur| {
             if vol_guid.as_deref() == Some(cur.volume_guid.as_str()) {
@@ -168,7 +165,6 @@ async fn start_scan(
     let ticker_flag = ticker_active.clone();
     let ticker_app = app.clone();
 
-    // Stream live progress to UI at ~10 Hz (throttled, zero IPC spam).
     let ticker = tokio::spawn(async move {
         let mut interval = tokio::time::interval(std::time::Duration::from_millis(100));
         while ticker_flag.load(Ordering::Relaxed) {
@@ -219,7 +215,6 @@ async fn start_scan(
     let snap = scan_res?.map_err(|e| e.to_string())?;
     let summary = ScanSummary::from(&snap);
 
-    // Persist LDK1 snapshot in background only for drive roots (enables instant USN delta next run).
     if vol_guid.is_some() {
         let cache_dir_bg = cache_dir.clone();
         let snap_bg = snap.clone();
@@ -390,7 +385,6 @@ fn register_explorer_context_menu(enable: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Zero-JSON binary IPC command feeding the WebGL2 Treemap canvas directly.
 #[tauri::command]
 fn get_treemap_binary(
     state: State<'_, AppState>,

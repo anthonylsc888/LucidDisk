@@ -1,6 +1,4 @@
-//! Fast parallel Win32 scanner using `rayon` work-stealing + `FindFirstFileExW`
-//! with `FindExInfoBasic` and `FIND_FIRST_EX_LARGE_FETCH`.
-//! Used automatically for non-NTFS volumes, network shares, folders, or non-admin runs.
+
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -200,8 +198,6 @@ pub fn scan_parallel_win32(
         frontier = nf;
         locked = progress.locked_seen.load(Ordering::Relaxed);
 
-        // Emit the very first snapshot immediately so the UI shows real folders within milliseconds,
-        // then throttle subsequent updates (~every 300 ms).
         if let Some(cb) = on_partial {
             if (!emitted_first || last_emit.elapsed() >= std::time::Duration::from_millis(300))
                 && !frontier.is_empty()

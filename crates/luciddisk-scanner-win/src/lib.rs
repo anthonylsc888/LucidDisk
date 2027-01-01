@@ -33,12 +33,6 @@ pub struct ScanProgress {
     pub cancelled: Arc<AtomicBool>,
 }
 
-/// Scans a drive or arbitrary folder.
-/// Strategy:
-/// 1. If `root_path` is an NTFS volume root and `previous` snapshot has a matching USN journal,
-///    attempts a sub-second `USN Delta` update.
-/// 2. If `root_path` is an NTFS volume root, attempts direct raw MFT scan (`FSCTL_ENUM_USN_DATA`).
-/// 3. Falls back cleanly to a `rayon` work-stealing `FindFirstFileExW` scan.
 pub fn scan_path(
     root_path: &str,
     previous: Option<VolumeSnapshot>,
@@ -63,7 +57,7 @@ pub fn scan_path(
 
     let mut snap = if let Some(ref vol) = matched_vol {
         if vol.supports_mft {
-            // 1. Try USN Journal incremental delta if we have a cached snapshot.
+
             if let Some(mut prev) = previous {
                 if prev.volume_guid == vol.volume_guid && prev.usn_journal_id != 0 {
                     if let Ok(updated) = usn::try_apply_usn_delta(&mut prev, vol, progress) {
@@ -82,7 +76,6 @@ pub fn scan_path(
                 }
             }
 
-            // 2. Try TRUE RAW `$MFT` reader first (WizTree-class, zero `stat` syscalls!).
             on_method(ScanMethod::MftTurbo);
             let raw_cb = |partial: &VolumeSnapshot| {
                 let mut copy = partial.clone();
@@ -103,11 +96,10 @@ pub fn scan_path(
                 }
                 Err(ScanError::Cancelled) => return Err(ScanError::Cancelled),
                 Err(_) => {
-                    // Fall through cleanly to FSCTL_ENUM_USN_DATA MFT scanner.
+
                 }
             }
 
-            // 3. Fallback: FSCTL_ENUM_USN_DATA MFT scan (with live throttled partial snapshots).
             match mft::scan_ntfs_mft(vol, progress, Some(&raw_cb)) {
                 Ok(mut s) => {
                     s.scan_method = ScanMethod::MftTurbo;
@@ -121,7 +113,7 @@ pub fn scan_path(
                 }
                 Err(ScanError::Cancelled) => return Err(ScanError::Cancelled),
                 Err(_) => {
-                    // Fall through cleanly to parallel Win32 scan.
+
                 }
             }
         }

@@ -1,5 +1,4 @@
-//! Smart detector for rebuildable dev caches and stale heavy folders.
-//! Never deletes anything automatically — only reports structured candidates.
+
 
 use luciddisk_core::{VolumeSnapshot, INVALID_NODE};
 use serde::{Deserialize, Serialize};
@@ -59,7 +58,6 @@ pub fn detect_dev_caches(
     let mut items = Vec::new();
     let mut skip_subtrees: Vec<u32> = Vec::new();
 
-    // Iterative DFS so we don't report nested `node_modules` inside `node_modules`.
     let mut stack: Vec<u32> = vec![0];
     while let Some(id) = stack.pop() {
         let node = snap.nodes[id as usize];

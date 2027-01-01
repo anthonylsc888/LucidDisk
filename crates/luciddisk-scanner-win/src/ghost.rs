@@ -1,12 +1,10 @@
-//! Ghost space analysis: queries Windows VSS shadow storage safely.
+
 
 use std::process::Command;
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
-/// Returns approximate used VSS shadow copy bytes for the given volume root (e.g. `C:\`).
-/// Returns 0 cleanly if VSS is disabled or inaccessible.
 pub fn query_vss_used_bytes(root_path: &str) -> u64 {
     let drive = root_path.trim().trim_end_matches(['\\', '/']);
     let mut cmd = Command::new("vssadmin");
@@ -20,7 +18,7 @@ pub fn query_vss_used_bytes(root_path: &str) -> u64 {
         return 0;
     };
     let text = String::from_utf8_lossy(&output.stdout);
-    // Match lines like "Used Shadow Copy Storage space: 12.34 GB" (EN/FR tolerant).
+
     for line in text.lines() {
         let lower = line.to_ascii_lowercase();
         if lower.contains("used shadow copy storage")

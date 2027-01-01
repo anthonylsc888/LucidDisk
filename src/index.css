@@ -47,7 +47,6 @@
   --shimmer-b: #f6f7f9;
 }
 
-/* ── Complete Light Mode Overrides ── */
 [data-theme="light"] .bg-\[\#0f0f12\],
 [data-theme="light"] .bg-\[\#0f0f12\]\/90 {
   background-color: var(--bg-surface) !important;
@@ -85,7 +84,6 @@
   color: var(--text-muted) !important;
 }
 
-/* Borders & Dividers */
 [data-theme="light"] [class*="border-white/"] {
   border-color: var(--border-subtle) !important;
 }
@@ -96,7 +94,6 @@
   background-color: rgba(15, 20, 30, 0.1) !important;
 }
 
-/* Soft glass fills */
 [data-theme="light"] .bg-white\/\[0\.015\],
 [data-theme="light"] .bg-white\/\[0\.02\],
 [data-theme="light"] .bg-white\/\[0\.025\],
@@ -124,7 +121,6 @@
   background-color: rgba(15, 20, 30, 0.08) !important;
 }
 
-/* Primary accent buttons & slider fill/thumb */
 [data-theme="light"] .bg-white,
 [data-theme="light"] .bg-white\/85,
 [data-theme="light"] .bg-white\/80 {
@@ -138,7 +134,6 @@
   color: var(--accent-text) !important;
 }
 
-/* Semantic accent legibility on light backgrounds */
 [data-theme="light"] .text-emerald-400,
 [data-theme="light"] .text-emerald-300 { color: #047857 !important; }
 [data-theme="light"] .text-amber-400,

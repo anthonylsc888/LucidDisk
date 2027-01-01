@@ -1,7 +1,4 @@
-//! 3-stage duplicate detection pipeline:
-//! 1. Group files by exact logical size (skip empty and unique sizes).
-//! 2. Compute partial BLAKE3 hash (4 KiB head + 4 KiB tail).
-//! 3. Compute full SIMD BLAKE3 hash only for partial-hash collisions.
+
 
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -75,7 +72,6 @@ pub fn find_duplicates(
     let start = Instant::now();
     let min_sz = min_size_bytes.max(1);
 
-    // Stage 1: Group candidate files by exact logical size.
     let mut by_size: FxHashMap<u64, Vec<u32>> = FxHashMap::default();
     for (idx, node) in snap.nodes.iter().enumerate().skip(1) {
         if node.is_dir() || node.is_locked() || node.logical_size < min_sz {
@@ -98,7 +94,6 @@ pub fn find_duplicates(
 
     let candidates_checked: usize = size_groups.iter().map(|(_, v)| v.len()).sum();
 
-    // Stage 2: Partial hash (head + tail 4 KiB) in parallel.
     let partial_collisions: Vec<(u64, Vec<(u32, String)>)> = size_groups
         .into_par_iter()
         .flat_map(|(size, items)| {
@@ -119,7 +114,6 @@ pub fn find_duplicates(
         })
         .collect();
 
-    // Stage 3: Full BLAKE3 SIMD hash only on partial collisions.
     let mut groups: Vec<DuplicateGroup> = partial_collisions
         .into_par_iter()
         .flat_map(|(size, items)| {
@@ -182,7 +176,7 @@ mod tests {
 
         let mut a = vec![b'A'; 16_384];
         let mut b = vec![b'A'; 16_384];
-        b[8_192] = b'B'; // Differs ONLY in the middle (same size, same head/tail).
+        b[8_192] = b'B';
         let c = a.clone();
 
         for (name, data) in [("a.bin", &a), ("b.bin", &b), ("c.bin", &c)] {

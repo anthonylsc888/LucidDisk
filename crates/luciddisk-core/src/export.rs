@@ -3,7 +3,6 @@ use crate::arena::VolumeSnapshot;
 use crate::treemap::TreemapRect;
 use crate::CoreError;
 
-/// Exports top entries (or all entries up to `max_rows`) as RFC-4180 CSV.
 pub fn export_snapshot_csv(snap: &VolumeSnapshot, max_rows: usize) -> String {
     let mut out = String::with_capacity(64 * 1024);
     out.push_str("path,name,extension,is_dir,allocated_bytes,logical_bytes,file_count,mtime_secs\n");
@@ -37,7 +36,6 @@ fn csv_escape(s: &str) -> String {
     }
 }
 
-/// Exports summary metadata, ghost space breakdown, and extension stats as pretty JSON.
 pub fn export_snapshot_json(snap: &VolumeSnapshot, top_n: usize) -> Result<String, CoreError> {
     #[derive(serde::Serialize)]
     struct Report<'a> {
@@ -86,7 +84,6 @@ pub fn export_snapshot_json(snap: &VolumeSnapshot, top_n: usize) -> Result<Strin
     Ok(serde_json::to_string_pretty(&report)?)
 }
 
-/// Exports the current treemap rectangles as a crisp standalone SVG document.
 pub fn export_treemap_svg(
     snap: &VolumeSnapshot,
     rects: &[TreemapRect],

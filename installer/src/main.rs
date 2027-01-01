@@ -40,7 +40,6 @@ fn install_luciddisk(
     let dest = PathBuf::from(&install_dir);
     fs::create_dir_all(&dest).map_err(|e| format!("Failed to create folder: {e}"))?;
 
-    // Write embedded payload when built by release CI, otherwise copy adjacent LucidDisk.exe.
     let exe_target = dest.join("LucidDisk.exe");
     #[cfg(has_payload)]
     {
@@ -61,7 +60,6 @@ fn install_luciddisk(
         }
     }
 
-    // Optional one-time elevated Scheduled Task so launching via shortcut skips repeated UAC prompts.
     if create_elevated_task && exe_target.exists() {
         let mut cmd = Command::new("schtasks");
         cmd.args([

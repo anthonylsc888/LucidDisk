@@ -1,12 +1,4 @@
-//! True Raw NTFS `$MFT` reader (WizTree-class performance, 100% pure Rust).
-//!
-//! Instead of issuing hundreds of thousands of `symlink_metadata()` syscalls, this module:
-//! 1. Queries `FSCTL_GET_NTFS_VOLUME_DATA` for geometry & `MftStartLcn`.
-//! 2. Reads MFT Record 0 (`$MFT`), applies USA fixup, and decodes its non-resident `$DATA`
-//!    runlist so even fragmented MFTs are read completely and accurately.
-//! 3. Streams every `$MFT` extent sequentially in 4 MiB buffers from `\\.\<X>:`,
-//!    parsing `$FILE_NAME` (`0x30`) and unnamed `$DATA` (`0x80`) directly in memory.
-//! 4. Falls back cleanly to `mft::scan_ntfs_mft` if anything unexpected occurs.
+
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -31,11 +23,11 @@ use crate::{ScanError, ScanProgress};
 
 const GENERIC_READ: u32 = 0x8000_0000;
 const ROOT_FRN: u64 = 5;
-const FILE_MAGIC: u32 = 0x454C_4946; // "FILE"
+const FILE_MAGIC: u32 = 0x454C_4946;
 const ATTR_FILE_NAME: u32 = 0x30;
 const ATTR_DATA: u32 = 0x80;
 const ATTR_END: u32 = 0xFFFF_FFFF;
-const READ_CHUNK_BYTES: usize = 4 * 1024 * 1024; // 4 MiB sequential NVMe bursts
+const READ_CHUNK_BYTES: usize = 4 * 1024 * 1024;
 
 fn to_wide_null(s: &str) -> Vec<u16> {
     OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
@@ -72,7 +64,6 @@ fn read_i64(b: &[u8], off: usize) -> Option<i64> {
     b.get(off..off + 8).map(|s| i64::from_le_bytes(s.try_into().unwrap()))
 }
 
-/// Applies NTFS Update Sequence Array (USA) fixup in place with strict bounds checking.
 fn apply_usa_fixup(rec: &mut [u8], sector_size: usize) -> bool {
     let Some(usa_off) = read_u16(rec, 4).map(|v| v as usize) else {
         return false;
@@ -92,7 +83,7 @@ fn apply_usa_fixup(rec: &mut [u8], sector_size: usize) -> bool {
         }
         let fix_off = usa_off + 2 + i * 2;
         if rec[sector_end - 2] != usn_bytes[0] || rec[sector_end - 1] != usn_bytes[1] {
-            // Torn/unmatched sector signature; skip safely.
+
             return false;
         }
         rec[sector_end - 2] = rec[fix_off];
@@ -101,8 +92,6 @@ fn apply_usa_fixup(rec: &mut [u8], sector_size: usize) -> bool {
     true
 }
 
-/// Decodes NTFS non-resident data runs into `(start_lcn, cluster_count)` extents.
-/// Sparse runs (lcn_offset == 0) are omitted since `$MFT` records are never sparse.
 fn decode_data_runs(runs: &[u8]) -> Vec<(u64, u64)> {
     let mut extents = Vec::new();
     let mut pos = 0usize;
@@ -127,7 +116,7 @@ fn decode_data_runs(runs: &[u8]) -> Vec<(u64, u64)> {
         pos += len_size;
 
         if off_size == 0 {
-            // Sparse extent — skip.
+
             continue;
         }
 
@@ -135,7 +124,7 @@ fn decode_data_runs(runs: &[u8]) -> Vec<(u64, u64)> {
         for i in 0..off_size {
             lcn_delta |= (runs[pos + i] as i64) << (i * 8);
         }
-        // Sign-extend if highest bit of `off_size` bytes is set.
+
         if (runs[pos + off_size - 1] & 0x80) != 0 && off_size < 8 {
             lcn_delta |= !0i64 << (off_size * 8);
         }
@@ -186,7 +175,7 @@ fn parse_mft_record(rec: &mut [u8], frn: u64, sector_size: usize, cluster_size: 
         return None;
     }
     let rec_flags = read_u16(rec, 22)?;
-    // Bit 0 = IN_USE. Skip free/deleted records.
+
     if (rec_flags & 0x0001) == 0 {
         return None;
     }
@@ -200,7 +189,7 @@ fn parse_mft_record(rec: &mut [u8], frn: u64, sector_size: usize, cluster_size: 
     let bytes_used = read_u32(rec, 24).unwrap_or(rec.len() as u32) as usize;
     let limit = bytes_used.min(rec.len());
 
-    let mut best_name: Option<(u8, u64, String, u32, i64)> = None; // (namespace_rank, parent_frn, name, attrs, mtime)
+    let mut best_name: Option<(u8, u64, String, u32, i64)> = None;
     let mut logical_size: u64 = 0;
     let mut allocated_size: u64 = 0;
     let mut saw_data = false;
@@ -228,7 +217,7 @@ fn parse_mft_record(rec: &mut [u8], frn: u64, sector_size: usize, cluster_size: 
                 let file_attrs = read_u32(rec, fn_start + 56).unwrap_or(0);
                 let fname_chars = rec[fn_start + 64] as usize;
                 let namespace = rec[fn_start + 65];
-                // Rank: prefer Win32+DOS (3) & Win32 (1) over POSIX (0) over short DOS (2).
+
                 let rank = match namespace {
                     3 => 4,
                     1 => 3,
@@ -255,10 +244,10 @@ fn parse_mft_record(rec: &mut [u8], frn: u64, sector_size: usize, cluster_size: 
         } else if attr_type == ATTR_DATA && name_len == 0 && !saw_data {
             saw_data = true;
             if non_resident == 0 {
-                // Resident data stored right inside the MFT record.
+
                 let sz = read_u32(rec, attr_off + 16).unwrap_or(0) as u64;
                 logical_size = sz;
-                allocated_size = 0; // fits inside MFT record itself
+                allocated_size = 0;
             } else if attr_len >= 64 {
                 let alloc = read_u64(rec, attr_off + 40).unwrap_or(0);
                 let real = read_u64(rec, attr_off + 48).unwrap_or(0);
@@ -381,7 +370,6 @@ pub fn scan_raw_ntfs_mft(
         return Err(ScanError::AccessDenied);
     }
 
-    // Instant top-level peek (< 5 ms) for zero-spinner first frame.
     if let Some(cb) = on_partial {
         if let Ok(rd) = std::fs::read_dir(&vol.root_path) {
             let mut peek =
@@ -422,7 +410,6 @@ pub fn scan_raw_ntfs_mft(
         return Err(ScanError::Volume("FSCTL_GET_NTFS_VOLUME_DATA failed".into()));
     }
 
-    // Also query USN Journal ID & NextUsn for future instant delta re-scans.
     let mut journal: USN_JOURNAL_DATA_V0 = unsafe { std::mem::zeroed() };
     let ok_j = unsafe {
         DeviceIoControl(
@@ -497,7 +484,6 @@ pub fn scan_raw_ntfs_mft(
                 r_off += rec_size;
             }
 
-            // Ultra-cheap atomic progress updates (10 Hz UI ticker reads these with zero allocations).
             progress.files_seen.store(files_count, Ordering::Relaxed);
             progress.bytes_seen.store(bytes_count, Ordering::Relaxed);
 
@@ -576,8 +562,7 @@ mod tests {
 
     #[test]
     fn decodes_ntfs_data_runs() {
-        // Run 1: len=0x10 clusters (1 byte), off=0x0100 (2 bytes) -> (256, 16)
-        // Run 2: len=0x08 clusters (1 byte), off=-0x10 (1 byte signed) -> (240, 8)
+
         let runs = [0x21, 0x10, 0x00, 0x01, 0x11, 0x08, 0xF0, 0x00];
         let ext = decode_data_runs(&runs);
         assert_eq!(ext, vec![(256, 16), (240, 8)]);

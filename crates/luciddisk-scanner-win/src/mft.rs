@@ -1,5 +1,4 @@
-//! Direct NTFS MFT enumeration using `DeviceIoControl(FSCTL_ENUM_USN_DATA)`.
-//! Requires Administrator privileges. Falls back cleanly in `lib.rs` if denied.
+
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -27,7 +26,6 @@ fn to_wide_null(s: &str) -> Vec<u16> {
     OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
 }
 
-/// Raw USN_RECORD_V2 header layout (subset we parse directly with zero copy).
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct RawUsnRecordV2 {
@@ -94,8 +92,6 @@ pub fn scan_ntfs_mft(
         return Err(ScanError::AccessDenied);
     }
 
-    // Instant top-level peek (< 5 ms) so the Directory Tree shows real folders immediately
-    // on frame 1 instead of waiting for the full MFT enumeration loop behind a spinner.
     if let Some(cb) = on_partial {
         if let Ok(rd) = std::fs::read_dir(&vol.root_path) {
             let mut peek =
@@ -117,7 +113,6 @@ pub fn scan_ntfs_mft(
         }
     }
 
-    // Query USN journal ID & NextUsn for future incremental delta re-scans.
     let mut journal = USN_JOURNAL_DATA_V0 {
         UsnJournalID: 0,
         FirstUsn: 0,
@@ -147,7 +142,6 @@ pub fn scan_ntfs_mft(
         HighUsn: if ok_j != 0 { journal.NextUsn } else { i64::MAX },
     };
 
-    // 256 KiB reusable buffer for rapid DeviceIoControl bursts.
     let mut buf = vec![0u8; 256 * 1024];
     let mut entries: Vec<MftEntry> = Vec::with_capacity(100_000);
     let mut frn_to_idx: FxHashMap<u64, u32> = FxHashMap::default();
@@ -246,7 +240,6 @@ pub fn scan_ntfs_mft(
         return Err(ScanError::Volume("MFT enumeration returned zero records".into()));
     }
 
-    // Build flat arena snapshot.
     let mut snap = VolumeSnapshot::new(vol.root_path.clone(), vol.volume_guid.clone(), vol.cluster_size);
     if ok_j != 0 {
         snap.usn_journal_id = journal.UsnJournalID;
@@ -255,13 +248,11 @@ pub fn scan_ntfs_mft(
     snap.nodes.reserve(entries.len());
     frn_to_idx.insert(ROOT_FRN, 0);
 
-    // Pass 1: Allocate all nodes with placeholder parent=0.
     for e in &entries {
         let id = snap.add_node(0, &e.name, e.flags, 0, 0, e.mtime_secs);
         frn_to_idx.insert(e.frn, id);
     }
 
-    // Pass 2: Re-link parent/child/sibling pointers cleanly.
     for node in &mut snap.nodes {
         node.first_child = INVALID_NODE;
         node.next_sibling = INVALID_NODE;
@@ -276,13 +267,10 @@ pub fn scan_ntfs_mft(
         snap.nodes[parent_id as usize].first_child = node_id;
     }
 
-    // Emit an immediate structural snapshot so the folder tree appears right away before Pass 3 sizing.
     if let Some(cb) = on_partial {
         cb(&snap);
     }
 
-    // Pass 3: Fetch real logical & allocated sizes in parallel batches so we can stream
-    // live partial snapshots to the UI every ~300 ms (Tree, Extensions & WebGL2 Treemap update live!).
     let paths: Vec<(u32, String, bool)> = (1..snap.nodes.len() as u32)
         .filter_map(|id| {
             let n = snap.nodes[id as usize];

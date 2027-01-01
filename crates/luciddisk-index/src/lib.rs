@@ -1,5 +1,4 @@
-//! Persistent binary snapshot index (`LDK1`) compressed with pure-Rust LZ4
-//! and verified with a trailing BLAKE3 checksum.
+
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -103,7 +102,6 @@ mod tests {
         assert_eq!(loaded.nodes.len(), 3);
         assert_eq!(loaded.nodes[0].logical_size, 128);
 
-        // Flip one byte to verify BLAKE3 integrity guard.
         let mut raw = fs::read(&path).unwrap();
         raw[10] ^= 0xFF;
         fs::write(&path, &raw).unwrap();

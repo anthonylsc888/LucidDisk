@@ -156,7 +156,6 @@ export function TreemapWebGL({
     return () => window.removeEventListener("luciddisk-theme-change", onTheme);
   }, []);
 
-  // Observe container resize smoothly (rAF batched).
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -179,7 +178,6 @@ export function TreemapWebGL({
     };
   }, [onDimensionsChange]);
 
-  // Fast GPU render using already-packed Float32Array (zero allocations during hover).
   const renderCurrentBuffer = (w: number, h: number) => {
     const state = glStateRef.current;
     const canvas = canvasRef.current;
@@ -214,7 +212,6 @@ export function TreemapWebGL({
     gl.bindVertexArray(null);
   };
 
-  // Upload full buffer (used when layout morphs or new snapshot arrives).
   const uploadFull = (data: Float32Array, count: number, w: number, h: number) => {
     const state = glStateRef.current;
     if (!state) return;
@@ -230,7 +227,6 @@ export function TreemapWebGL({
     renderCurrentBuffer(w, h);
   };
 
-  // O(1) GPU highlight patch — updates ONLY 1 float via `bufferSubData`!
   const patchHighlight = (nodeId: number | null, active: boolean) => {
     const state = glStateRef.current;
     if (!state || nodeId === null) return;
@@ -247,7 +243,6 @@ export function TreemapWebGL({
     gl.bufferSubData(gl.ARRAY_BUFFER, offset * 4, data.subarray(offset, offset + 1));
   };
 
-  // Initialize WebGL2 pipeline once.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -312,7 +307,6 @@ export function TreemapWebGL({
     };
   }, []);
 
-  // Fetch zero-JSON binary buffer and smoothly morph rects from previous positions.
   useEffect(() => {
     infoCacheRef.current.clear();
     if (!hasScan) {
@@ -353,7 +347,6 @@ export function TreemapWebGL({
           offset += 28;
         }
 
-        // Lookup table of previous positions for silky live-morph transitions.
         const prevById = new Map<number, RectEntry>();
         const prevRects = rectsRef.current;
         if (prevRects.length > 0 && prevRects.length < 15_000) {
@@ -369,7 +362,7 @@ export function TreemapWebGL({
 
         const hasMorph = prevById.size > 0 && count > 0;
         const fillFrame = (t: number) => {
-          // Cubic ease-out
+
           const e = 1 - Math.pow(1 - t, 3);
           for (let i = 0; i < count; i++) {
             const r = next[i];
@@ -420,7 +413,6 @@ export function TreemapWebGL({
     };
   }, [hasScan, scanVersion, rootId, size.w, size.h, maxDepth, extFilter]);
 
-  // Redraw instantaneously when theme or selection changes (O(1) patch, zero IPC!).
   useEffect(() => {
     const data = gpuDataRef.current;
     const rects = rectsRef.current;
@@ -558,7 +550,6 @@ export function TreemapWebGL({
         </div>
       )}
 
-      {/* Zero-re-render DOM-positioned tooltip */}
       <div
         ref={tooltipElRef}
         style={{ opacity: 0, transform: "translate3d(-999px, -999px, 0)" }}

@@ -33,7 +33,7 @@ export async function prefetchShellIcons(
         iconCache.set(k, url);
       }
     } catch {
-      // Fallback gracefully to Lucide icons.
+
     } finally {
       for (const k of missing) inflight.delete(k);
     }

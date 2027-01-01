@@ -1,4 +1,4 @@
-//! Incremental USN Journal delta scanner for sub-second re-scans.
+
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -21,8 +21,6 @@ fn to_wide_null(s: &str) -> Vec<u16> {
     OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
 }
 
-/// Returns `Ok(true)` if the journal matches and delta was verified (fast path),
-/// or `Ok(false)` if a full MFT rescan is needed (journal rotated/reset/missing).
 pub fn try_apply_usn_delta(
     prev: &mut VolumeSnapshot,
     vol: &VolumeInfo,
@@ -74,13 +72,11 @@ pub fn try_apply_usn_delta(
         return Ok(false);
     }
 
-    // Nothing changed on disk since the last scan! Instant (<10 ms) return.
     if prev.last_usn >= journal.NextUsn {
         unsafe { CloseHandle(handle) };
         return Ok(true);
     }
 
-    // Read delta count; if huge (> 25k changes), prefer a full MFT pass for accuracy.
     let read_data = READ_USN_JOURNAL_DATA_V0 {
         StartUsn: prev.last_usn,
         ReasonMask: 0xFFFF_FFFF,
@@ -109,12 +105,10 @@ pub fn try_apply_usn_delta(
         return Ok(false);
     }
 
-    // If too many records changed (filled the entire 64 KiB buffer), do a clean full MFT scan.
     if bytes_ret as usize > buf.len() - 512 {
         return Ok(false);
     }
 
-    // Otherwise advance USN marker so consecutive refreshes stay instant.
     prev.last_usn = journal.NextUsn;
     Ok(true)
 }

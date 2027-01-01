@@ -7,11 +7,6 @@ interface AnimatedNumberProps {
   className?: string;
 }
 
-/**
- * Lightweight zero-re-render spring number ticker inspired by Motion's AnimateNumber.
- * Updates `span.textContent` directly from Motion's `useSpring` subscription so
- * live disk scans stay locked at 60–120 FPS with zero React reconciliation overhead.
- */
 export function AnimatedNumber({ value, format, className = "" }: AnimatedNumberProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const formatRef = useRef(format);

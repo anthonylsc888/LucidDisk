@@ -40,7 +40,7 @@ export function Titlebar({ activeTab, onTabChange, updateAvailable, onOpenUpdate
       data-tauri-drag-region
       className="h-10 shrink-0 flex items-center justify-between px-3 bg-[#111115] border-b border-white/[0.07] select-none"
     >
-      {/* Left: Lucid vector prism icon & title (clean, no badge) */}
+
       <div className="flex items-center gap-2" data-tauri-drag-region>
         <motion.div
           layoutId="lucid-brand-mark"
@@ -54,7 +54,6 @@ export function Titlebar({ activeTab, onTabChange, updateAvailable, onOpenUpdate
         </span>
       </div>
 
-      {/* Center: Navigation tabs (clean, no card wrapper, Motion sliding indicator like LucidFS) */}
       <nav className="flex items-center gap-1 h-full">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
@@ -86,7 +85,6 @@ export function Titlebar({ activeTab, onTabChange, updateAvailable, onOpenUpdate
         })}
       </nav>
 
-      {/* Right: Update indicator, Settings & Window Controls */}
       <div className="flex items-center gap-1">
         {updateAvailable && onOpenUpdate && (
           <button

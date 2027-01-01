@@ -1,7 +1,4 @@
-//! Ultra-fast cached native Windows shell icon extractor (`SHGetFileInfoW`).
-//! Zero extra crate dependencies: writes a 32-bit BGRA `BITMAPV4HEADER` BMP with
-//! explicit alpha mask (`BI_BITFIELDS`) so Chromium/WebView2 preserves true transparency
-//! in both dark and light themes (never rendering a black box behind icons).
+
 
 use std::collections::HashMap;
 use std::ffi::OsStr;
@@ -89,7 +86,7 @@ fn extract_icon_data_url(key: &str) -> Option<String> {
         bmiHeader: BITMAPINFOHEADER {
             biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
             biWidth: W,
-            biHeight: H, // bottom-up BMP
+            biHeight: H,
             biPlanes: 1,
             biBitCount: 32,
             biCompression: BI_RGB,
@@ -116,7 +113,6 @@ fn extract_icon_data_url(key: &str) -> Option<String> {
         )
     };
 
-    // Check if the color bitmap actually carries an alpha channel.
     let has_alpha = pixels.chunks_exact(4).any(|px| px[3] != 0);
     if !has_alpha && !info.hbmMask.is_null() {
         let mut mask_pixels = vec![0u8; (W * H * 4) as usize];
@@ -133,7 +129,7 @@ fn extract_icon_data_url(key: &str) -> Option<String> {
         };
         if mask_lines > 0 {
             for (px, mpx) in pixels.chunks_exact_mut(4).zip(mask_pixels.chunks_exact(4)) {
-                // White mask bit means transparent, black means opaque.
+
                 px[3] = if mpx[0] > 127 { 0 } else { 255 };
             }
         }
@@ -154,38 +150,35 @@ fn extract_icon_data_url(key: &str) -> Option<String> {
         return None;
     }
 
-    // Encode a BITMAPV4HEADER (108 bytes) BMP with BI_BITFIELDS (3) and explicit BGRA masks
-    // so WebView2/Chromium honors the alpha channel cleanly on Light & Dark themes.
     const FILE_HEADER_LEN: u32 = 14;
     const V4_HEADER_LEN: u32 = 108;
     const DATA_OFFSET: u32 = FILE_HEADER_LEN + V4_HEADER_LEN;
     let file_size = DATA_OFFSET + pixels.len() as u32;
 
     let mut bmp = Vec::with_capacity(file_size as usize);
-    // BITMAPFILEHEADER (14 bytes)
+
     bmp.extend_from_slice(b"BM");
     bmp.extend_from_slice(&file_size.to_le_bytes());
     bmp.extend_from_slice(&0u32.to_le_bytes());
     bmp.extend_from_slice(&DATA_OFFSET.to_le_bytes());
 
-    // BITMAPV4HEADER (108 bytes)
-    bmp.extend_from_slice(&V4_HEADER_LEN.to_le_bytes()); // bV4Size
-    bmp.extend_from_slice(&W.to_le_bytes()); // bV4Width
-    bmp.extend_from_slice(&H.to_le_bytes()); // bV4Height (bottom-up)
-    bmp.extend_from_slice(&1u16.to_le_bytes()); // bV4Planes
-    bmp.extend_from_slice(&32u16.to_le_bytes()); // bV4BitCount
-    bmp.extend_from_slice(&3u32.to_le_bytes()); // bV4V4Compression = BI_BITFIELDS
-    bmp.extend_from_slice(&(pixels.len() as u32).to_le_bytes()); // bV4SizeImage
-    bmp.extend_from_slice(&0u32.to_le_bytes()); // bV4XPelsPerMeter
-    bmp.extend_from_slice(&0u32.to_le_bytes()); // bV4YPelsPerMeter
-    bmp.extend_from_slice(&0u32.to_le_bytes()); // bV4ClrUsed
-    bmp.extend_from_slice(&0u32.to_le_bytes()); // bV4ClrImportant
-    bmp.extend_from_slice(&0x00FF_0000u32.to_le_bytes()); // bV4RedMask
-    bmp.extend_from_slice(&0x0000_FF00u32.to_le_bytes()); // bV4GreenMask
-    bmp.extend_from_slice(&0x0000_00FFu32.to_le_bytes()); // bV4BlueMask
-    bmp.extend_from_slice(&0xFF00_0000u32.to_le_bytes()); // bV4AlphaMask
-    bmp.extend_from_slice(&0x7352_4742u32.to_le_bytes()); // bV4CSType = LCS_sRGB
-    bmp.extend_from_slice(&[0u8; 48]); // endpoints (36) + gamma RGB (12)
+    bmp.extend_from_slice(&V4_HEADER_LEN.to_le_bytes());
+    bmp.extend_from_slice(&W.to_le_bytes());
+    bmp.extend_from_slice(&H.to_le_bytes());
+    bmp.extend_from_slice(&1u16.to_le_bytes());
+    bmp.extend_from_slice(&32u16.to_le_bytes());
+    bmp.extend_from_slice(&3u32.to_le_bytes());
+    bmp.extend_from_slice(&(pixels.len() as u32).to_le_bytes());
+    bmp.extend_from_slice(&0u32.to_le_bytes());
+    bmp.extend_from_slice(&0u32.to_le_bytes());
+    bmp.extend_from_slice(&0u32.to_le_bytes());
+    bmp.extend_from_slice(&0u32.to_le_bytes());
+    bmp.extend_from_slice(&0x00FF_0000u32.to_le_bytes());
+    bmp.extend_from_slice(&0x0000_FF00u32.to_le_bytes());
+    bmp.extend_from_slice(&0x0000_00FFu32.to_le_bytes());
+    bmp.extend_from_slice(&0xFF00_0000u32.to_le_bytes());
+    bmp.extend_from_slice(&0x7352_4742u32.to_le_bytes());
+    bmp.extend_from_slice(&[0u8; 48]);
 
     bmp.extend_from_slice(&pixels);
     Some(format!("data:image/bmp;base64,{}", base64_encode(&bmp)))

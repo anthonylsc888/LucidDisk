@@ -73,7 +73,6 @@ export function App() {
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState<ScanProgressPayload | null>(null);
 
-  // Explorer state (synchronized 3 panes)
   const [rootId, setRootId] = useState(0);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([]);
@@ -92,11 +91,9 @@ export function App() {
   const [treemapDepth, setTreemapDepth] = useState(5);
   const [treemapSize, setTreemapSize] = useState({ w: 1200, h: 320 });
 
-  // Resizable splitters
   const [topPct, setTopPct] = useState(() => Number(localStorage.getItem("luciddisk.topPct")) || 54);
   const [leftPct, setLeftPct] = useState(() => Number(localStorage.getItem("luciddisk.leftPct")) || 72);
 
-  // Dry-run cleanup modal
   const [cleanOpen, setCleanOpen] = useState(false);
   const [cleanPlan, setCleanPlan] = useState<CleanPlan | null>(null);
   const [cleanBusy, setCleanBusy] = useState(false);
@@ -126,14 +123,12 @@ export function App() {
       })
       .catch(() => {});
 
-    // Silent background update check against GitHub Releases.
     void invoke<UpdateCheckResult>("check_for_updates")
       .then((res) => {
         if (res?.update_available) setUpdateInfo(res);
       })
       .catch(() => {});
 
-    // Auto-scan when launched from Windows Explorer context menu ("Analyze with LucidDisk").
     void invoke<string | null>("get_startup_path")
       .then((p) => {
         if (p) {
@@ -159,7 +154,6 @@ export function App() {
     };
   }, []);
 
-  // Prefetch real Windows shell icons once per extension (cached in Rust + JS).
   useEffect(() => {
     if (entries.length === 0) return;
     let cancelled = false;
@@ -201,8 +195,6 @@ export function App() {
     [sortBy, sortOrder, extFilter]
   );
 
-  // Keyboard shortcuts: Ctrl+F (search), Backspace (parent dir), Escape (clear/close).
-  // Intentionally NO Delete shortcut to prevent accidental deletions.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -239,7 +231,6 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeTab, rootId, breadcrumbs, contextMenu, searchQuery, searchOpen, extFilter, quickFilter]);
 
-  // Reload directory entries, quick filters, Top 100 files, or instant search results.
   useEffect(() => {
     if (!summary) return;
     if (quickFilter === "top100" && !searchQuery.trim()) {
@@ -444,7 +435,6 @@ export function App() {
       });
   };
 
-  // Drag handlers for resizable WinDirStat splitters.
   const startHorizDrag = (e: React.MouseEvent) => {
     e.preventDefault();
     const startY = e.clientY;
@@ -552,7 +542,6 @@ export function App() {
               onOpenUpdate={() => setUpdateModalOpen(true)}
             />
 
-      {/* Top Action Toolbar */}
       <div className="h-11 shrink-0 flex items-center gap-2 px-3 bg-[#111115] border-b border-white/[0.07]">
         <Select
           variant="ghost"
@@ -579,7 +568,6 @@ export function App() {
           ]}
         />
 
-        {/* Status Strip (clean typography + zero-re-render AnimatedNumber ticker) */}
         <div className="flex items-center gap-2 text-[11.5px] text-zinc-400 font-sans tabular-nums min-w-0">
           {scanning && progress && (
             <span className="flex items-center gap-2 truncate">
@@ -617,7 +605,6 @@ export function App() {
           )}
         </div>
 
-        {/* Right group: clean Filter, Export dropdown, collapsible search, icon-only Scan */}
         <div className="ml-auto flex items-center gap-1 shrink-0">
           {summary && (
             <>
@@ -652,7 +639,6 @@ export function App() {
             </>
           )}
 
-          {/* Collapsible icon-to-bar search */}
           <div className="flex items-center">
             <AnimatePresence initial={false} mode="wait">
               {searchOpen || searchQuery ? (
@@ -746,18 +732,17 @@ export function App() {
         </div>
       </div>
 
-      {/* Main Content Area */}
       <main className="flex-1 min-h-0 overflow-hidden">
         {activeTab === "explorer" && (
           <div className="h-full flex flex-col">
-            {/* TOP HALF: Directory Tree (left) + Extensions (right) */}
+
             <div className="flex min-h-0" style={{ height: `${topPct}%` }}>
-              {/* Left Pane: Virtualized Directory Tree */}
+
               <section
                 className="flex flex-col min-w-0 bg-[#0f0f12]"
                 style={{ width: `${leftPct}%` }}
               >
-                {/* Contextual breadcrumb bar (only visible when zoomed into a subfolder or filtered) */}
+
                 {(rootId !== 0 || extFilter) && (
                   <div className="h-8 shrink-0 flex items-center gap-1 px-4 border-b border-white/[0.06] bg-white/[0.015] text-[11.5px] overflow-x-auto no-scrollbar">
                     {rootId !== 0 && (
@@ -807,7 +792,6 @@ export function App() {
                   </div>
                 )}
 
-                {/* Table header (clean LucidFS style with animated sort chevrons) */}
                 <div className="h-9 shrink-0 grid grid-cols-[1fr_104px_90px_90px_60px_96px_76px] items-center px-4 border-b border-white/[0.06] text-[11.5px] font-medium text-zinc-500 select-none">
                   {(
                     [
@@ -856,7 +840,6 @@ export function App() {
                   <div className="text-right pr-1" />
                 </div>
 
-                {/* Virtualized rows */}
                 <div ref={treeScrollRef} className="flex-1 overflow-y-auto relative">
                   {!summary ? (
                     <div className="h-full flex flex-col items-center justify-center p-6 text-center select-none">
@@ -1002,13 +985,11 @@ export function App() {
                 </div>
               </section>
 
-              {/* Vertical Splitter */}
               <div
                 onMouseDown={startVertDrag}
                 className="w-1 shrink-0 bg-white/[0.06] hover:bg-sky-400/50 transition-colors cursor-col-resize"
               />
 
-              {/* Right Pane: Extensions List */}
               <section className="flex-1 min-w-[220px] flex flex-col bg-[#111115]">
                 <div className="h-9 shrink-0 flex items-center justify-between px-4 border-b border-white/[0.06] text-[11.5px] font-medium text-zinc-400 select-none">
                   <span>{t("ext.title")}</span>
@@ -1080,13 +1061,11 @@ export function App() {
               </section>
             </div>
 
-            {/* Horizontal Splitter */}
             <div
               onMouseDown={startHorizDrag}
               className="h-1 shrink-0 bg-white/[0.06] hover:bg-sky-400/50 transition-colors cursor-row-resize"
             />
 
-            {/* BOTTOM HALF: WebGL2 Treemap */}
             <section className="flex-1 min-h-[140px] flex flex-col">
               <div className="h-9 shrink-0 flex items-center justify-between px-4 bg-[#0f0f12] border-b border-white/[0.06] text-[11.5px] font-medium text-zinc-500 select-none">
                 <div className="flex items-center gap-3 min-w-0">

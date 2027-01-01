@@ -6,7 +6,7 @@ export interface SelectOption {
   value: string;
   label: string;
   sublabel?: string;
-  /** Optional 0..100 usage bar rendered cleanly inside the dropdown item. */
+
   progress?: number;
 }
 

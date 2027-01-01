@@ -1,5 +1,4 @@
-//! Safety guards, dry-run planning, Windows Recycle Bin deletion (`SHFileOperationW`),
-//! and persistent JSONL audit/undo history.
+
 
 use std::ffi::OsStr;
 use std::fs::{self, OpenOptions};
@@ -79,11 +78,10 @@ const PROTECTED_PREFIXES: &[&str] = &[
     "c:\\recovery\\",
 ];
 
-/// Checks whether `path` is a critical Windows system location that LucidDisk refuses to delete.
 pub fn is_protected_path(path: &str) -> Option<&'static str> {
     let norm = path.trim().replace('/', "\\").to_ascii_lowercase();
     let trimmed = norm.trim_end_matches('\\');
-    // Reject bare drive roots like `D:\`.
+
     if trimmed.len() == 2 && trimmed.ends_with(':') {
         return Some("Drive root cannot be deleted");
     }
@@ -168,7 +166,7 @@ fn dir_or_file_size(path: &Path) -> u64 {
 }
 
 fn move_to_recycle_bin(path: &str) -> Result<(), String> {
-    // SHFileOperationW expects a double-null-terminated UTF-16 string.
+
     let mut wide: Vec<u16> = OsStr::new(path).encode_wide().collect();
     wide.push(0);
     wide.push(0);
