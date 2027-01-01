@@ -105,7 +105,7 @@ export function App() {
   const treeScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setIsBooting(false), 950);
+    const timer = window.setTimeout(() => setIsBooting(false), 550);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -139,7 +139,15 @@ export function App() {
       .catch(() => {});
 
     const unlistenProgress = listen<ScanProgressPayload>("scan-progress", (evt) => {
-      setProgress(evt.payload);
+      const next = evt.payload;
+      setProgress((prev) =>
+        prev &&
+        prev.files_seen === next.files_seen &&
+        prev.bytes_seen === next.bytes_seen &&
+        prev.active === next.active
+          ? prev
+          : next
+      );
     });
     const unlistenTick = listen<ScanSummary>("scan-snapshot-tick", (evt) => {
       setSummary(evt.payload);
@@ -475,7 +483,7 @@ export function App() {
     count: entries.length,
     getScrollElement: () => treeScrollRef.current,
     estimateSize: () => 32,
-    overscan: 16,
+    overscan: 8,
   });
 
   const maxExtAlloc = extensions[0]?.allocated_size || 1;
@@ -518,7 +526,7 @@ export function App() {
                   <motion.div
                     initial={{ x: "-100%" }}
                     animate={{ x: "0%" }}
-                    transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
                     className="h-full w-full bg-white/80 rounded-full"
                   />
                 </div>
@@ -840,7 +848,11 @@ export function App() {
                   <div className="text-right pr-1" />
                 </div>
 
-                <div ref={treeScrollRef} className="flex-1 overflow-y-auto relative">
+                <div
+                  ref={treeScrollRef}
+                  style={{ contain: "strict" }}
+                  className="flex-1 overflow-y-auto relative will-change-scroll"
+                >
                   {!summary ? (
                     <div className="h-full flex flex-col items-center justify-center p-6 text-center select-none">
                       <HardDrive className="w-7 h-7 text-zinc-400 mb-3" />
@@ -895,7 +907,7 @@ export function App() {
                               height: `${vRow.size}px`,
                               transform: `translateY(${vRow.start}px)`,
                             }}
-                            className={`group grid grid-cols-[1fr_104px_90px_90px_60px_96px_76px] items-center px-4 text-[12.5px] transition-colors cursor-pointer ${
+                            className={`group grid grid-cols-[1fr_104px_90px_90px_60px_96px_76px] items-center px-4 text-[12.5px] cursor-pointer ${
                               active ? "bg-white/[0.09] text-white" : "hover:bg-white/[0.04] text-zinc-200"
                             }`}
                           >
@@ -914,30 +926,50 @@ export function App() {
                                 style={{ backgroundColor: "var(--track-bg)" }}
                               >
                                 <div
-                                  className="h-full w-full rounded-full origin-left transition-transform duration-200 ease-out will-change-transform"
+                                  className={`h-full w-full rounded-full origin-left ${
+                                    scanning ? "transition-transform duration-200 ease-out" : ""
+                                  }`}
                                   style={{
                                     transform: `scaleX(${Math.max(0.01, item.percent_of_parent / 100)})`,
                                     backgroundColor: intToHex(item.color),
                                   }}
                                 />
                               </div>
-                              <AnimatedNumber
-                                value={item.percent_of_parent}
-                                format={(n) => `${n.toFixed(0)}%`}
-                                className="text-[11px] font-sans text-zinc-400 w-9 text-right"
-                              />
+                              {scanning ? (
+                                <AnimatedNumber
+                                  value={item.percent_of_parent}
+                                  format={(n) => `${n.toFixed(0)}%`}
+                                  className="text-[11px] font-sans text-zinc-400 w-9 text-right"
+                                />
+                              ) : (
+                                <span className="text-[11px] font-sans tabular-nums text-zinc-400 w-9 text-right">
+                                  {item.percent_of_parent.toFixed(0)}%
+                                </span>
+                              )}
                             </div>
-                            <div className="text-right font-sans text-[12px] text-white">
-                              <AnimatedNumber value={item.allocated_size} format={formatBytes} />
+                            <div className="text-right font-sans tabular-nums text-[12px] text-white">
+                              {scanning ? (
+                                <AnimatedNumber value={item.allocated_size} format={formatBytes} />
+                              ) : (
+                                formatBytes(item.allocated_size)
+                              )}
                             </div>
-                            <div className="text-right font-sans text-[12px] text-zinc-400">
-                              <AnimatedNumber value={item.logical_size} format={formatBytes} />
+                            <div className="text-right font-sans tabular-nums text-[12px] text-zinc-400">
+                              {scanning ? (
+                                <AnimatedNumber value={item.logical_size} format={formatBytes} />
+                              ) : (
+                                formatBytes(item.logical_size)
+                              )}
                             </div>
-                            <div className="text-right font-sans text-[11.5px] text-zinc-500">
-                              <AnimatedNumber
-                                value={item.file_count}
-                                format={(n) => formatNumber(Math.round(n))}
-                              />
+                            <div className="text-right font-sans tabular-nums text-[11.5px] text-zinc-500">
+                              {scanning ? (
+                                <AnimatedNumber
+                                  value={item.file_count}
+                                  format={(n) => formatNumber(Math.round(n))}
+                                />
+                              ) : (
+                                formatNumber(item.file_count)
+                              )}
                             </div>
                             <div className="text-right text-[11px] text-zinc-500 font-sans">
                               {formatDate(item.mtime_secs)}
@@ -1003,7 +1035,10 @@ export function App() {
                     </button>
                   )}
                 </div>
-                <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
+                <div
+                  style={{ contain: "strict" }}
+                  className="flex-1 overflow-y-auto p-1.5 space-y-0.5 will-change-scroll"
+                >
                   {extensions.map((ext) => {
                     const active = extFilter === ext.extension;
                     const hex = intToHex(ext.color);

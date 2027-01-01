@@ -141,6 +141,28 @@ fn install_luciddisk(
     Ok(dest.to_string_lossy().to_string())
 }
 
+#[tauri::command]
+fn launch_luciddisk(install_dir: String, use_elevated_task: bool) {
+    if use_elevated_task {
+        let mut cmd = Command::new("schtasks");
+        cmd.args(["/Run", "/TN", TASK_NAME]);
+        #[cfg(windows)]
+        cmd.creation_flags(0x0800_0000);
+        if cmd.spawn().is_ok() {
+            return;
+        }
+    }
+    let exe = PathBuf::from(install_dir).join("LucidDisk.exe");
+    if exe.exists() {
+        let _ = Command::new(exe).spawn();
+    }
+}
+
+#[tauri::command]
+fn close_installer(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -148,6 +170,8 @@ fn main() {
             get_default_install_dir,
             is_update_mode,
             install_luciddisk,
+            launch_luciddisk,
+            close_installer,
         ])
         .run(tauri::generate_context!())
         .expect("error while running LucidDisk Setup");

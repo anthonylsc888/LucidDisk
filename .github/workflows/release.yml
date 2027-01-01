@@ -65,27 +65,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0' }}
-          name: "LucidDisk ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0' }}"
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.1' }}
+          name: "LucidDisk ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.1' }}"
           body: |
-            ## LucidDisk v0.1.0 — First Release
+            ## What's New in LucidDisk v0.1.1
 
-            ### Performance & Core Engine
-            - **Raw NTFS `$MFT` scanner** in pure Rust (`FSCTL_GET_NTFS_VOLUME_DATA`, USA fixup, fragmented data runs, zero `stat` syscalls) — ~**1.9 s** for **425,000+ files / 544 GB** on NVMe.
-            - **Instant USN Journal** delta check on re-scan and automatic fallback to parallel Win32 (`rayon` + `FindFirstFileExW`).
-            - Zero-JSON binary IPC powering the **WebGL2 Treemap** with O(1) GPU hover highlight and smooth live morph transitions.
+            ### Performance & Fluidity
+            - Eliminated ~425,000 temporary heap allocations during raw NTFS `$MFT` parsing by decoding UTF-16 names on the stack.
+            - Removed unnecessary post-scan snapshot cloning and disk cache serialization for a cleaner, faster finish.
+            - Smoother 120 FPS virtualized scrolling (`contain: strict`, `will-change-scroll`, lighter overscan, zero idle spring churn).
+            - Faster startup splash transition (~550 ms).
 
-            ### Explorer, Diagnostics & Safe Cleanup
-            - Synchronized 3-pane WinDirStat-style interface (**Directory Tree**, **Extensions**, **Treemap**) with **real native Windows shell icons**.
-            - Right-click **Lucid ContextMenu** on both tree rows and Treemap blocks.
-            - Quick filters (`Top 100 files`, `> 100 MB`, `> 1 GB`, `> 1 year`, `Empty folders`) and keyboard shortcuts (`Ctrl+F`, `Backspace`, `Esc`).
-            - **Duplicates** (3-stage BLAKE3), **Dev Caches**, **Ghost Space**, **Dry-Run** Recycle Bin cleanup, and **History** audit log.
-            - Exports: **CSV**, **JSON**, and standalone **SVG**.
-
-            ### Setup, Themes & Languages
-            - Standalone **`LucidDisk-Setup.exe`** with optional UAC-free Scheduled Task shortcut and **"Analyze with LucidDisk"** Windows Explorer context menu enabled by default.
-            - **8 languages**: English (default), Français, Español, Deutsch, Português, Italiano, 日本語, 简体中文.
-            - **2 themes**: Graphite (dark) & Light.
+            ### Installer Fixes & Polish
+            - Fixed **Done** and close buttons in **LucidDisk Setup** (`installer` window capability + `close_installer`).
+            - Added **"Launch LucidDisk"** checkbox (checked by default) on completion.
+            - Simplified installer options list with clearer wording (*"Launch as Administrator without prompt"*).
 
             ---
             Download **`LucidDisk-Setup.exe`** below to install or update LucidDisk on Windows.

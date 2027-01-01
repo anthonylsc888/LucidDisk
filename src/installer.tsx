@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Check, ShieldCheck, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
@@ -10,6 +10,7 @@ function InstallerApp() {
   const [elevatedTask, setElevatedTask] = useState(true);
   const [desktopShortcut, setDesktopShortcut] = useState(true);
   const [contextMenu, setContextMenu] = useState(true);
+  const [launchAfter, setLaunchAfter] = useState(true);
   const [isUpdate, setIsUpdate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -52,7 +53,7 @@ function InstallerApp() {
         </div>
         <button
           type="button"
-          onClick={() => void win.close()}
+          onClick={() => void invoke("close_installer").catch(() => void win.close())}
           className="p-1 rounded text-zinc-400 hover:text-white hover:bg-rose-500/80 cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
@@ -82,26 +83,17 @@ function InstallerApp() {
             />
           </div>
 
-          <div className="space-y-2.5 pt-1 text-xs">
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] cursor-pointer">
+          <div className="space-y-2.5 pt-2 text-xs">
+            <label className="flex items-center gap-2.5 px-1 text-zinc-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={elevatedTask}
                 onChange={(e) => setElevatedTask(e.target.checked)}
-                className="mt-0.5"
               />
-              <div>
-                <div className="text-white font-medium flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  Skip repeated UAC prompts (recommended)
-                </div>
-                <div className="text-[11px] text-zinc-400 mt-0.5">
-                  Creates a privileged local Scheduled Task so LucidDisk launches with instant NTFS MFT access.
-                </div>
-              </div>
+              <span>Launch as Administrator without prompt</span>
             </label>
 
-            <label className="flex items-center gap-2.5 px-3 text-zinc-300 cursor-pointer">
+            <label className="flex items-center gap-2.5 px-1 text-zinc-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={desktopShortcut}
@@ -110,7 +102,7 @@ function InstallerApp() {
               <span>Create desktop shortcut</span>
             </label>
 
-            <label className="flex items-center gap-2.5 px-3 text-zinc-300 cursor-pointer">
+            <label className="flex items-center gap-2.5 px-1 text-zinc-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={contextMenu}
@@ -127,22 +119,40 @@ function InstallerApp() {
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/[0.07]">
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/[0.07]">
           {done ? (
-            <button
-              type="button"
-              onClick={() => void win.close()}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-black text-xs font-semibold cursor-pointer"
-            >
-              <Check className="w-3.5 h-3.5" />
-              Done
-            </button>
+            <>
+              <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={launchAfter}
+                  onChange={(e) => setLaunchAfter(e.target.checked)}
+                />
+                <span>Launch LucidDisk</span>
+              </label>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (launchAfter) {
+                    await invoke("launch_luciddisk", {
+                      installDir: dir,
+                      useElevatedTask: elevatedTask,
+                    }).catch(() => {});
+                  }
+                  void invoke("close_installer").catch(() => void win.close());
+                }}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-black text-xs font-semibold cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5" />
+                Done
+              </button>
+            </>
           ) : (
             <button
               type="button"
               disabled={busy}
               onClick={() => void install()}
-              className="px-5 py-2 rounded-xl bg-white text-[#0f0f12] text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
+              className="ml-auto px-5 py-2 rounded-xl bg-white text-[#0f0f12] text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
             >
               {busy ? (isUpdate ? "Updating..." : "Installing...") : (isUpdate ? "Update LucidDisk" : "Install LucidDisk")}
             </button>

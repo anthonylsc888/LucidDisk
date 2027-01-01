@@ -232,12 +232,21 @@ fn parse_mft_record(rec: &mut [u8], frn: u64, sector_size: usize, cluster_size: 
                 let str_start = fn_start + 66;
                 let str_bytes = fname_chars * 2;
                 if should_replace && str_start + str_bytes <= fn_start + content_len {
-                    let mut utf16 = Vec::with_capacity(fname_chars);
-                    for k in 0..fname_chars {
-                        let p = str_start + k * 2;
-                        utf16.push(u16::from_le_bytes([rec[p], rec[p + 1]]));
-                    }
-                    let name = String::from_utf16_lossy(&utf16);
+                    let name = if fname_chars <= 256 {
+                        let mut stack_buf = [0u16; 256];
+                        for k in 0..fname_chars {
+                            let p = str_start + k * 2;
+                            stack_buf[k] = u16::from_le_bytes([rec[p], rec[p + 1]]);
+                        }
+                        String::from_utf16_lossy(&stack_buf[..fname_chars])
+                    } else {
+                        let mut utf16 = Vec::with_capacity(fname_chars);
+                        for k in 0..fname_chars {
+                            let p = str_start + k * 2;
+                            utf16.push(u16::from_le_bytes([rec[p], rec[p + 1]]));
+                        }
+                        String::from_utf16_lossy(&utf16)
+                    };
                     best_name = Some((rank, parent_frn, name, file_attrs, filetime_to_unix(mtime_ft)));
                 }
             }

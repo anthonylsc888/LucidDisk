@@ -19,7 +19,6 @@ use luciddisk_core::{
     pack_treemap_binary, ChildrenPage, EntryDto, ExtStat, GhostBreakdown, ScanMethod, SortField,
     SortOrder, VolumeInfo, VolumeSnapshot,
 };
-use luciddisk_index::save_snapshot;
 use luciddisk_scanner_win::{list_volumes, scan_path, ScanProgress};
 use serde::Serialize;
 use tauri::ipc::Response;
@@ -135,7 +134,6 @@ async fn start_scan(
         *pg = progress.clone();
     }
 
-    let cache_dir = state.data_dir.join("index");
     let use_cache = !force_full.unwrap_or(false);
     let current_snap = state.snapshot.lock().ok().and_then(|g| g.clone());
 
@@ -214,14 +212,6 @@ async fn start_scan(
 
     let snap = scan_res?.map_err(|e| e.to_string())?;
     let summary = ScanSummary::from(&snap);
-
-    if vol_guid.is_some() {
-        let cache_dir_bg = cache_dir.clone();
-        let snap_bg = snap.clone();
-        std::thread::spawn(move || {
-            let _ = save_snapshot(&cache_dir_bg, &snap_bg);
-        });
-    }
 
     if let Ok(mut guard) = state.snapshot.lock() {
         *guard = Some(Arc::new(snap));

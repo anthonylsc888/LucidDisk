@@ -1,6 +1,6 @@
 [package]
 name = "luciddisk-desktop"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 
 [build-dependencies]
@@ -10,7 +10,6 @@ tauri-build = { version = "2", features = [] }
 chrono.workspace = true
 luciddisk-cleaner = { path = "../crates/luciddisk-cleaner" }
 luciddisk-core = { path = "../crates/luciddisk-core" }
-luciddisk-index = { path = "../crates/luciddisk-index" }
 luciddisk-scanner-win = { path = "../crates/luciddisk-scanner-win" }
 serde.workspace = true
 serde_json.workspace = true
