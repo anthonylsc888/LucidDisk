@@ -1,0 +1,13 @@
+[package]
+name = "luciddisk-scanner-win"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+luciddisk-core = { path = "../luciddisk-core" }
+rayon.workspace = true
+rustc-hash.workspace = true
+thiserror.workspace = true
+windows-sys.workspace = true

@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/luciddisk-core",
+    "crates/luciddisk-index",
+    "crates/luciddisk-scanner-win",
+    "crates/luciddisk-cleaner",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+blake3 = "1.5"
+chrono = { version = "0.4", features = ["serde"] }
+rayon = "1.10"
+rustc-hash = "2.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+lz4_flex = "0.11"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Keep `target/` compact during development without slowing rebuilds
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.package.luciddisk-core]
+opt-level = 3
+
+[profile.dev.package.luciddisk-scanner-win]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

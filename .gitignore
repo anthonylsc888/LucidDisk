@@ -1,0 +1,14 @@
+node_modules/
+dist/
+target/
+installer/target/
+installer/payload/
+LucidDisk.exe
+*.exe
+*.msi
+*.ldk
+*.ldk.tmp
+.env
+.env.*
+.DS_Store
+Thumbs.db
